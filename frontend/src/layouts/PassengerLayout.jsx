@@ -50,6 +50,10 @@ function PassengerLayout() {
             <span className="text-2xl font-bold text-slate-900">
               Hop'nGo
             </span>
+            
+            <div className=" font-xs">
+              Passenger
+            </div>
           </Link>
 
           <nav className="flex flex-wrap items-center gap-2 text-sm font-medium">
@@ -68,13 +72,6 @@ function PassengerLayout() {
               </Link>
             ))}
 
-            <Link
-              to="/admin"
-              className="flex items-center gap-2 rounded-lg px-3 py-2 text-slate-600 transition hover:bg-slate-100 hover:text-blue-600"
-            >
-              <ShieldCheck size={18} />
-              Admin
-            </Link>
           </nav>
         </div>
       </header>

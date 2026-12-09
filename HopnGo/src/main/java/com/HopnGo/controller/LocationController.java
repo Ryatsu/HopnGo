@@ -1,4 +1,3 @@
-
 package com.HopnGo.controller;
 
 import com.HopnGo.entity.LocationEntity;

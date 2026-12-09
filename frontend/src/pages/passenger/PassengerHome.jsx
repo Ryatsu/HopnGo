@@ -1,7 +1,10 @@
-
-import { CarFront, MapPin, ShieldCheck } from "lucide-react";
-
+import { CarFront, MapPin, ShieldCheck, ArrowRight} from "lucide-react";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 function PassengerHome() {
+  const navigate = useNavigate();
+
+
   return (
     <div className="grid items-center gap-10 lg:grid-cols-2">
 
@@ -50,46 +53,20 @@ function PassengerHome() {
             <CarFront size={28} />
           </div>
 
-          <div>
-            <h2 className="text-xl font-bold text-slate-900">
-              Book a Ride
-            </h2>
-            <p className="text-sm text-slate-500">
+          <div className="flex items-center gap-4">
+            <h2 className="text-xl items-center font-center text-slate-900">
               Your next journey starts here.
-            </p>
+            </h2>
+            <button
+              onClick={() => navigate("/passenger/book-ride")}
+              className="flex gap-2 rounded-lg bg-white px-5 py-3 font-semibold text-blue-600 transition hover:bg-blue-50"
+            >
+              Book a Ride
+              <ArrowRight size={18} />
+            </button>
           </div>
         </div>
 
-        <div className="mt-8 space-y-4">
-          <div>
-            <label className="mb-2 block text-sm font-medium text-slate-700">
-              Pickup Location
-            </label>
-            <div className="flex items-center gap-3 rounded-lg border border-slate-300 px-4 py-3">
-              <MapPin size={18} className="text-green-600" />
-              <span className="text-sm text-slate-400">
-                Pickup location will appear here
-              </span>
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-2 block text-sm font-medium text-slate-700">
-              Destination
-            </label>
-            <div className="flex items-center gap-3 rounded-lg border border-slate-300 px-4 py-3">
-              <MapPin size={18} className="text-red-500" />
-              <span className="text-sm text-slate-400">
-                Destination will appear here
-              </span>
-            </div>
-          </div>
-
-          <p className="rounded-lg bg-blue-50 p-4 text-sm text-blue-700">
-            Booking functionality will be connected to your
-            Spring Boot backend in a later step.
-          </p>
-        </div>
       </div>
 
     </div>
