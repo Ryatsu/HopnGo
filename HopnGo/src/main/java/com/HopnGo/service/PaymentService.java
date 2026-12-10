@@ -23,47 +23,43 @@ public class PaymentService {
     private final RideRepository rideRepository;
     private final Map<String, PaymentStrategy> paymentStrategies;
 
-    public PaymentService(
-            PaymentRepository paymentRepository,
-            RideRepository rideRepository,
-            List<PaymentStrategy> strategies) {
-
+    public PaymentService(PaymentRepository paymentRepository, RideRepository rideRepository, List<PaymentStrategy> strategies) {
         this.paymentRepository = paymentRepository;
         this.rideRepository = rideRepository;
 
         this.paymentStrategies = strategies.stream()
-                .collect(Collectors.toMap(
-                        strategy -> strategy.getMethod().toUpperCase(),
-                        Function.identity()
-                ));
+            .collect(Collectors.toMap(
+                strategy -> strategy.getMethod().toUpperCase(),
+                Function.identity()
+            ));
     }
 
     public PaymentEntity processPayment(Long rideId, String method) {
 
         RideEntity ride = rideRepository.findById(rideId)
-                .orElseThrow(() ->
-                        new RuntimeException("Ride not found"));
+            .orElseThrow(() ->
+                    new RuntimeException("Ride not found"));
 
         if (!RideEntity.COMPLETED.equals(ride.getStatus())) {
             throw new IllegalStateException(
-                    "Ride must be completed before payment"
+                "Ride must be completed before payment"
             );
         }
 
         if (ride.getFare() == null ||
-                ride.getFare().signum() <= 0) {
+            ride.getFare().signum() <= 0) {
             throw new IllegalArgumentException("Invalid ride fare");
         }
 
         if (ride.getPayment() != null) {
             throw new IllegalStateException(
-                    "Payment already exists for this ride"
+                "Payment already exists for this ride"
             );
         }
 
         if (method == null || method.isBlank()) {
             throw new IllegalArgumentException(
-                    "Payment method is required"
+                "Payment method is required"
             );
         }
 
@@ -73,14 +69,14 @@ public class PaymentService {
 
         if (strategy == null) {
             throw new IllegalArgumentException(
-                    "Unsupported payment method: " + selectedMethod
+                "Unsupported payment method: " + selectedMethod
             );
         }
 
         PaymentEntity payment = new PaymentEntity(
-                ride.getFare(),
-                selectedMethod,
-                PaymentEntity.PENDING
+            ride.getFare(),
+            selectedMethod,
+            PaymentEntity.PENDING
         );
 
         strategy.processPayment(payment);
@@ -96,8 +92,7 @@ public class PaymentService {
     public PaymentEntity confirmPayment(Long paymentId) {
 
         PaymentEntity payment = paymentRepository.findById(paymentId)
-                .orElseThrow(() ->
-                        new RuntimeException("Payment not found"));
+            .orElseThrow(() -> new RuntimeException("Payment not found"));
 
         payment.markAsPaid();
 
@@ -107,8 +102,7 @@ public class PaymentService {
     public PaymentEntity refundPayment(Long paymentId) {
 
         PaymentEntity payment = paymentRepository.findById(paymentId)
-                .orElseThrow(() ->
-                        new RuntimeException("Payment not found"));
+            .orElseThrow(() -> new RuntimeException("Payment not found"));
 
         payment.markAsRefunded();
 
@@ -126,9 +120,9 @@ public class PaymentService {
     public List<PaymentEntity> getPaymentsByPassenger(Long passengerId) {
 
         return rideRepository.findByPassenger_UserId(passengerId)
-                .stream()
-                .map(RideEntity::getPayment)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList());
+            .stream()
+            .map(RideEntity::getPayment)
+            .filter(Objects::nonNull)
+            .collect(Collectors.toList());
     }
 }

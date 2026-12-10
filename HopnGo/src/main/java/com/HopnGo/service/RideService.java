@@ -2,9 +2,6 @@ package com.HopnGo.service;
 
 import com.HopnGo.entity.*;
 import com.HopnGo.repository.*;
-import com.HopnGo.event.RideEvent;
-
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,22 +16,19 @@ public class RideService {
     private final PassengerRepository passengerRepository;
     private final DriverRepository driverRepository;
     private final LocationRepository locationRepository;
-    private final ApplicationEventPublisher eventPublisher;
+    private final RideEventPublisher rideEventPublisher;
 
     public RideService(
+        RideRepository rideRepository, PassengerRepository passengerRepository,
+        DriverRepository driverRepository, LocationRepository locationRepository, 
+        RideEventPublisher rideEventPublisher) {
 
-        RideRepository rideRepository,
-        PassengerRepository passengerRepository,
-        DriverRepository driverRepository,
-        LocationRepository locationRepository,
-        ApplicationEventPublisher eventPublisher) {
-
-        this.rideRepository = rideRepository;
-        this.passengerRepository = passengerRepository;
-        this.driverRepository = driverRepository;
-        this.locationRepository = locationRepository;
-        this.eventPublisher = eventPublisher;
-    }
+            this.rideRepository = rideRepository;
+            this.passengerRepository = passengerRepository;
+            this.driverRepository = driverRepository;
+            this.locationRepository = locationRepository;
+            this.rideEventPublisher = rideEventPublisher;
+        }
 
     private RideEntity saveAndFetch(RideEntity ride) {
 
@@ -42,16 +36,6 @@ public class RideService {
 
         return rideRepository.findById(ride.getRideId())
             .orElseThrow(() -> new RuntimeException("Ride not found"));
-    }
-
-    private void publishRideEvent(RideEntity ride, String eventType, String message) {
-        System.out.println(">>> PUBLISHING RIDE EVENT: " + eventType);
-
-        eventPublisher.publishEvent(
-            new RideEvent(ride.getRideId(), eventType, message)
-        );
-
-        System.out.println(">>> RIDE EVENT PUBLISHED: " + eventType);
     }
 
     // 1. Book a ride
@@ -70,7 +54,7 @@ public class RideService {
         
         RideEntity savedRide = saveAndFetch(ride);
 
-        publishRideEvent(
+        rideEventPublisher.publish(
             savedRide,
             "RIDE_BOOKED",
             "A new ride has been booked."
@@ -101,7 +85,7 @@ public class RideService {
 
         RideEntity savedRide = saveAndFetch(ride);
 
-        publishRideEvent(
+        rideEventPublisher.publish(
             savedRide,
             "RIDE_ACCEPTED",
             "A driver has accepted the ride."
@@ -125,10 +109,10 @@ public class RideService {
 
         RideEntity savedRide = saveAndFetch(ride);
 
-        publishRideEvent(
+        rideEventPublisher.publish(
             savedRide,
-            "RIDE_CANCELLED",
-            "The ride has been cancelled."
+            "RIDE_ACCEPTED",
+            "A driver has accepted the ride."
         );
 
         return savedRide;
@@ -144,10 +128,10 @@ public class RideService {
 
         RideEntity savedRide = saveAndFetch(ride);
 
-        publishRideEvent(
+        rideEventPublisher.publish(
             savedRide,
-            "TRIP_STARTED",
-            "The trip has started."
+            "RIDE_ACCEPTED",
+            "A driver has accepted the ride."
         );
 
         return savedRide;
@@ -173,10 +157,10 @@ public class RideService {
 
         RideEntity savedRide = saveAndFetch(ride);
 
-        publishRideEvent(
+        rideEventPublisher.publish(
             savedRide,
-            "TRIP_COMPLETED",
-            "The trip has been completed."
+            "RIDE_ACCEPTED",
+            "A driver has accepted the ride."
         );
 
         return savedRide;
