@@ -1,6 +1,7 @@
 package com.HopnGo.entity;
 
 import jakarta.persistence.*;
+import com.HopnGo.state.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -23,6 +24,9 @@ public class RideEntity {
 
     private String status;
 
+    @Transient
+    private RideState currentState;
+
     @Column(precision = 10, scale = 2)
     private BigDecimal fare;
 
@@ -30,36 +34,29 @@ public class RideEntity {
     private LocalDateTime startTime;
     private LocalDateTime endTime;
 
-    // Passenger relationship
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "passenger_id", nullable = false)
     private PassengerEntity passenger;
 
-    // Driver relationship
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "driver_id")
     private DriverEntity driver;
 
-    // Pickup location
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "pickup_location_id", nullable = false)
     private LocationEntity pickupLocation;
 
-    // Destination location
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "destination_location_id", nullable = false)
     private LocationEntity destinationLocation;
 
-    // Payment relationship
     @OneToOne(cascade = CascadeType.ALL)
     @JoinColumn(name = "payment_id", unique = true)
     private PaymentEntity payment;
 
-    // Required by JPA
     protected RideEntity() {
     }
 
-    // Constructor
     public RideEntity(
             PassengerEntity passenger,
             LocationEntity pickupLocation,
@@ -77,11 +74,10 @@ public class RideEntity {
             destinationLocation, "Destination location cannot be null"
         );
 
-        this.status = REQUESTED;
+        this.currentState = new RequestedState();
+        this.status = currentState.getStatus();
         this.bookingTime = LocalDateTime.now();
     }
-
-    // Getters and Setters
 
     public Long getRideId() {
         return rideId;
@@ -183,44 +179,62 @@ public class RideEntity {
         this.payment = payment;
     }
 
-    // Ride operations
-
     public void cancelRide() {
-
-        if (!REQUESTED.equals(status) && !ACCEPTED.equals(status)) {
-            throw new IllegalStateException(
-                "Only requested or accepted rides can be cancelled"
-            );
-        }
-
-        this.status = CANCELLED;
+        ensureCurrentState();
+        currentState.cancel(this);
     }
 
     public void startTrip() {
-
-        if (!ACCEPTED.equals(status)) {
-            throw new IllegalStateException(
-                "Ride must be accepted before starting"
-            );
-        }
-
-        this.status = IN_PROGRESS;
+        ensureCurrentState();
+        currentState.start(this);
         this.startTime = LocalDateTime.now();
     }
 
     public void endTrip() {
-
-        if (!IN_PROGRESS.equals(status)) {
-            throw new IllegalStateException(
-                "Ride must be in progress before completing"
-            );
-        }
-
-        this.status = COMPLETED;
+        ensureCurrentState();
+        currentState.complete(this);
         this.endTime = LocalDateTime.now();
     }
 
-    // Controls valid status transitions
+    public void acceptRide() {
+        ensureCurrentState();
+        currentState.accept(this);
+    }
+
+    private void ensureCurrentState() {
+
+        if (currentState != null) {
+            return;
+        }
+
+        switch (status) {
+            case REQUESTED:
+                currentState = new RequestedState();
+                break;
+
+            case ACCEPTED:
+                currentState = new AcceptedState();
+                break;
+
+            case IN_PROGRESS:
+                currentState = new InProgressState();
+                break;
+
+            case COMPLETED:
+                currentState = new CompletedState();
+                break;
+
+            case CANCELLED:
+                currentState = new CancelledState();
+                break;
+
+            default:
+                throw new IllegalStateException(
+                    "Unknown ride status: " + status
+                );
+        }
+    }
+
     public void updateStatus(String status) {
 
         if (status == null) {
@@ -231,14 +245,20 @@ public class RideEntity {
 
         if (REQUESTED.equals(this.status)
                 && ACCEPTED.equals(status)) {
-
-            this.status = status;
-
+            acceptRide();
         } else {
             throw new IllegalStateException(
                 "Invalid ride status transition: "
                 + this.status + " to " + status
             );
         }
+    }
+
+    public void setCurrentState(RideState currentState) {
+        this.currentState = Objects.requireNonNull(
+            currentState, "Ride state cannot be null"
+        );
+
+        this.status = currentState.getStatus();
     }
 }
